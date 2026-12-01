@@ -312,6 +312,15 @@ class JobScheduler:
             name="Scraping Argentina",
             replace_existing=True
         )
+
+        br_interval = REGIONS["brasil"]["scraping_interval_hours"]
+        self._scheduler.add_job(
+            lambda: self.run_all_scrapers(region="brasil"),
+            trigger=IntervalTrigger(hours=br_interval),
+            id="scraping_job_br",
+            name="Scraping Brasil",
+            replace_existing=True
+        )
         
         # Job de detección de oportunidades (más frecuente)
         opportunity_interval = self.config.get("opportunity_check_interval_hours", 1)

@@ -1,5 +1,5 @@
 """
-Configuración por región (tier): Venezuela y Argentina.
+Configuración por región (tier): Venezuela, Argentina y Brasil.
 Cada región define portales, moneda, alcance geográfico y frecuencia de scraping.
 """
 
@@ -126,6 +126,68 @@ REGIONS = {
             "clarin": "https://clasificados.clarin.com",
             "remax": "https://www.remax.com.ar",
             "century21": "https://century21.com.ar",
+        },
+    },
+    "brasil": {
+        "label": "Brasil",
+        "flag": "🇧🇷",
+        "scope": "national",
+        "location_label": "Brasil",
+        "default_currency": "BRL",
+        "scraping_interval_hours": 4,
+        "opportunity_check_interval_hours": 1,
+        "active_sources": {
+            "chavesnamao": True,
+            "quintoandar": True,
+            "zapimoveis": True,
+            "vivareal": True,
+            "imovelweb": True,
+        },
+        "scraping": {
+            "city": "",
+            "operation": "venta",
+            "operations": ["venta", "alquiler"],
+            "scope": "national",
+            "location_label": "Brasil",
+            "default_currency": "BRL",
+            "delay_between_requests": 2,
+            "delay_jitter": 1,
+            "max_retries": 3,
+            "retry_backoff_factor": 2,
+            "timeout": 90,
+            "playwright_wait_until": "domcontentloaded",
+            "playwright_render_wait_ms": 3000,
+            "br_playwright_wait_ms": 15000,
+            "br_headless": False,
+            "br_browser_channel": "msedge",
+            "br_cf_wait_seconds": 90,
+            "br_cf_boot_wait_seconds": 120,
+            "br_browser_user_data_dir": "data/playwright-imovelweb-edge",
+            "br_cdp_endpoint": None,
+            "max_pages_per_source": 40,
+            "max_pages_per_location": 3,
+            "location_ids": None,
+        },
+        "opportunity_rules": {
+            "relative_threshold": 0.12,
+            "price_drop_threshold": 0.04,
+            "absolute_thresholds": {
+                "casa": 800000,
+                "apartamento": 500000,
+                "terreno": 300000,
+                "local": 400000,
+                "oficina": 350000,
+                "townhouse": 600000,
+                "penthouse": 1200000,
+                "default": 450000,
+            },
+        },
+        "portal_urls": {
+            "zapimoveis": "https://www.zapimoveis.com.br",
+            "quintoandar": "https://www.quintoandar.com.br",
+            "chavesnamao": "https://www.chavesnamao.com.br",
+            "vivareal": "https://www.vivareal.com.br",
+            "imovelweb": "https://www.imovelweb.com.br",
         },
     },
 }

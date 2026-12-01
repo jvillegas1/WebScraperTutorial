@@ -11,6 +11,7 @@ from .olx import OLXScraper
 from .rentahouse import RentaHouseScraper
 from .remax import RemaxScraper
 from .argentina import ARGENTINA_SCRAPER_REGISTRY
+from .brasil import BRASIL_SCRAPER_REGISTRY
 
 VENEZUELA_SCRAPER_REGISTRY = {
     "mercadolibre": MercadoLibreScraper,
@@ -24,6 +25,7 @@ VENEZUELA_SCRAPER_REGISTRY = {
 REGION_SCRAPER_REGISTRY = {
     "venezuela": VENEZUELA_SCRAPER_REGISTRY,
     "argentina": ARGENTINA_SCRAPER_REGISTRY,
+    "brasil": BRASIL_SCRAPER_REGISTRY,
 }
 
 # Compatibilidad legacy

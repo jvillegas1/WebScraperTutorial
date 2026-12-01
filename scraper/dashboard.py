@@ -330,7 +330,12 @@ def render_filters(region: str):
 
     col1, col2, col3, col4 = st.columns(4)
 
-    division_label = "Estado" if region == "venezuela" else "Provincia"
+    if region == "venezuela":
+        division_label = "Estado"
+    elif region == "brasil":
+        division_label = "Estado (UF)"
+    else:
+        division_label = "Provincia"
     divisions = list_divisions(region)
     db_divisions = sorted(df['estado_provincia'].dropna().replace('', pd.NA).dropna().unique().tolist())
     division_options = ['Todos'] + sorted(set(divisions + db_divisions))
@@ -364,6 +369,14 @@ def render_filters(region: str):
             .dropna().replace('', pd.NA).dropna().unique().tolist()
         )
         sub_locality_options += db_subs
+    elif region == "brasil" and selected_division != 'Todos':
+        sub_label = "Cidade"
+        sub_locality_options += list_sub_localities(region, selected_division)
+        db_cities = sorted(
+            df[df['estado_provincia'] == selected_division]['localidad']
+            .dropna().replace('', pd.NA).dropna().unique().tolist()
+        )
+        sub_locality_options += [c for c in db_cities if c not in sub_locality_options]
     else:
         sub_label = "Detalle"
 
@@ -401,6 +414,11 @@ def render_filters(region: str):
                 price_min, price_max, price_default = 100, 500000, (100, 500000)
             else:
                 price_min, price_max, price_default = 10000, 2000000, (10000, 2000000)
+        elif region == "brasil":
+            if is_rent:
+                price_min, price_max, price_default = 500, 50000, (500, 50000)
+            else:
+                price_min, price_max, price_default = 100000, 15000000, (100000, 15000000)
         else:
             if is_rent:
                 price_min, price_max, price_default = 50, 5000, (50, 5000)
@@ -409,7 +427,7 @@ def render_filters(region: str):
         price_range = st.slider(
             f"💰 Precio ({default_currency})",
             min_value=price_min, max_value=price_max, value=price_default,
-            step=50 if is_rent else (1000 if region == "venezuela" else 5000),
+            step=50 if is_rent else (1000 if region == "venezuela" else (50000 if region == "brasil" else 5000)),
             key=f"price_{region}",
         )
 
@@ -461,6 +479,8 @@ def apply_filters(df, filters):
         if 'sub_localidad' in filtered.columns:
             target = filters['sub_locality'].strip()
             mask = filtered['sub_localidad'].fillna('').str.strip() == target
+            if 'localidad' in filtered.columns:
+                mask = mask | (filtered['localidad'].fillna('').str.strip() == target)
             if not mask.any() and 'ubicacion' in filtered.columns:
                 mask = filtered['ubicacion'].str.contains(
                     target, case=False, na=False
@@ -927,24 +947,27 @@ def main():
             🏠 Taller de web scrapping PRACTICA 01
         </h1>
         <p style="color: #94a3b8; font-size: 1.2rem;">
-            Venezuela · Argentina
+            Venezuela · Argentina · Brasil
         </p>
     </div>
     """, unsafe_allow_html=True)
 
-    tab_ve, tab_ar = st.tabs(["🇻🇪 Venezuela", "🇦🇷 Argentina"])
+    tab_ve, tab_ar, tab_br = st.tabs(["🇻🇪 Venezuela", "🇦🇷 Argentina", "🇧🇷 Brasil"])
 
     with tab_ve:
         render_region_dashboard("venezuela")
 
     with tab_ar:
         render_region_dashboard("argentina")
+
+    with tab_br:
+        render_region_dashboard("brasil")
     
     # Footer
     st.markdown("---")
     st.markdown("""
     <div style="text-align: center; color: #64748b; padding: 20px;">
-        <p>Venezuela: cobertura nacional · Argentina: 10 portales con scraping cada 3 horas</p>
+        <p>Venezuela y Argentina: cobertura nacional · Brasil: 5 portales (Rio + litoral + Florianópolis)</p>
     </div>
     """, unsafe_allow_html=True)
 

@@ -210,37 +210,46 @@ class Database:
             now = datetime.now().isoformat()
             
             if existing is None:
-                # Insertar nueva propiedad
-                cursor.execute('''
-                    INSERT INTO properties (
-                        id_externo, source, region, operacion,
-                        estado_provincia, localidad, sub_localidad,
-                        titulo, precio, moneda, ubicacion,
-                        tipo_inmueble, url, descripcion, metros_cuadrados,
-                        habitaciones, banos, estacionamientos,
-                        fecha_primera_vista, fecha_ultima_vista
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ''', (
-                    prop.id_externo, prop.source, prop.region, prop.operacion or 'venta',
-                    prop.estado_provincia, prop.localidad, prop.sub_localidad,
-                    prop.titulo, prop.precio, prop.moneda,
-                    prop.ubicacion, prop.tipo_inmueble, prop.url, prop.descripcion,
-                    prop.metros_cuadrados, prop.habitaciones, prop.banos,
-                    prop.estacionamientos, now, now
-                ))
-                
-                property_id = cursor.lastrowid
-                
-                # Registrar precio inicial en historial
-                cursor.execute('''
-                    INSERT INTO price_history (property_id, precio, moneda, fecha_registro)
-                    VALUES (?, ?, ?, ?)
-                ''', (property_id, prop.precio, prop.moneda, now))
-                
-                logger.debug("property_inserted", id_externo=prop.id_externo, source=prop.source)
-                return property_id, 'inserted'
-            
-            else:
+                try:
+                    cursor.execute('''
+                        INSERT INTO properties (
+                            id_externo, source, region, operacion,
+                            estado_provincia, localidad, sub_localidad,
+                            titulo, precio, moneda, ubicacion,
+                            tipo_inmueble, url, descripcion, metros_cuadrados,
+                            habitaciones, banos, estacionamientos,
+                            fecha_primera_vista, fecha_ultima_vista
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ''', (
+                        prop.id_externo, prop.source, prop.region, prop.operacion or 'venta',
+                        prop.estado_provincia, prop.localidad, prop.sub_localidad,
+                        prop.titulo, prop.precio, prop.moneda,
+                        prop.ubicacion, prop.tipo_inmueble, prop.url, prop.descripcion,
+                        prop.metros_cuadrados, prop.habitaciones, prop.banos,
+                        prop.estacionamientos, now, now
+                    ))
+                    property_id = cursor.lastrowid
+                    cursor.execute('''
+                        INSERT INTO price_history (property_id, precio, moneda, fecha_registro)
+                        VALUES (?, ?, ?, ?)
+                    ''', (property_id, prop.precio, prop.moneda, now))
+                    logger.debug(
+                        "property_inserted",
+                        id_externo=prop.id_externo,
+                        source=prop.source,
+                    )
+                    return property_id, 'inserted'
+                except sqlite3.IntegrityError:
+                    cursor.execute(
+                        'SELECT id, precio, moneda FROM properties '
+                        'WHERE id_externo = ? AND source = ? LIMIT 1',
+                        (prop.id_externo, prop.source),
+                    )
+                    existing = cursor.fetchone()
+                    if existing is None:
+                        raise
+
+            if existing is not None:
                 property_id = existing[0]
                 old_precio = existing[1]
                 old_moneda = existing[2]
@@ -262,9 +271,9 @@ class Database:
                         new_precio=prop.precio
                     )
                 
-                # Actualizar propiedad
                 cursor.execute('''
                     UPDATE properties SET
+                        region = ?, operacion = ?,
                         titulo = ?, precio = ?, moneda = ?, ubicacion = ?,
                         estado_provincia = ?, localidad = ?, sub_localidad = ?,
                         tipo_inmueble = ?, url = ?, descripcion = ?,
@@ -272,6 +281,7 @@ class Database:
                         estacionamientos = ?, fecha_ultima_vista = ?, is_active = 1
                     WHERE id = ?
                 ''', (
+                    prop.region, prop.operacion or 'venta',
                     prop.titulo, prop.precio, prop.moneda, prop.ubicacion,
                     prop.estado_provincia, prop.localidad, prop.sub_localidad,
                     prop.tipo_inmueble, prop.url, prop.descripcion,
@@ -280,6 +290,8 @@ class Database:
                 ))
                 
                 return property_id, 'updated' if price_changed else 'unchanged'
+
+            raise RuntimeError("upsert_property: no se pudo insertar ni actualizar la propiedad")
     
     def get_property_by_id(self, property_id: int) -> Optional[PropertyModel]:
         """Obtiene una propiedad por su ID."""

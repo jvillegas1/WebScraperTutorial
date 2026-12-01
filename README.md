@@ -1,6 +1,8 @@
-# Web Scraper de Inmuebles — Venezuela y Argentina
+# Web Scraper de Inmuebles — Venezuela, Argentina y Brasil
 
 Sistema automatizado para recolectar inmuebles en venta desde múltiples portales inmobiliarios, mantener una base de datos histórica, detectar oportunidades de precio y enviar alertas automáticas.
+
+**Guía detallada de instalación y ejecución:** [INSTALL.md](INSTALL.md) (clonar, venv, Playwright, CLI, dashboard, scheduler y troubleshooting).
 
 El proyecto está dividido en **dos tiers independientes**:
 
@@ -8,6 +10,7 @@ El proyecto está dividido en **dos tiers independientes**:
 |------|---------|----------|----------------------|
 | **Venezuela** | Nacional | 7 | Cada 6 horas |
 | **Argentina** | Nacional | 10 | Cada 3 horas |
+| **Brasil** | 5 ciudades | 5 | Cada 4 horas |
 
 Incluye **CLI** para scraping y consultas, **dashboard web** (Streamlit) con pestañas por país, y **scheduler** para ejecución continua.
 
@@ -31,6 +34,21 @@ Incluye **CLI** para scraping y consultas, **dashboard web** (Streamlit) con pes
 - OLX Venezuela
 - RentaHouse
 - REMAX Venezuela
+
+### Portales — Brasil
+
+- ZAP Imóveis (Playwright)
+- QuintoAndar (Playwright)
+- Chaves na Mão (HTTP)
+- Viva Real (Playwright)
+- ImovelWeb (Playwright — anti-bot estricto)
+
+Ciudades prioritarias: Rio de Janeiro, Arraial do Cabo, Búzios, Cabo Frio, Florianópolis.
+
+```bash
+python scraper/main.py run --region brasil --source chavesnamao
+python scripts/brazil_portal_probe.py   # prueba HTTP vs Playwright
+```
 
 ### Portales — Argentina
 
@@ -236,11 +254,21 @@ Fuentes disponibles: `mercadolibre`, `zonaprop`, `argenprop`, `properati`, `toct
 
 **CABA (Ciudad de Buenos Aires):** 36 barrios con URLs en **MercadoLibre**, **Argenprop** (scraping geográfico nacional) y **Zonaprop** (3 listados por barrio: casas, departamentos y PH). El campo `sub_localidad` se completa al scrapear por barrio o por inferencia desde la ubicación del aviso.
 
-### Scrapear ambas regiones
+### Scrapear Brasil
+
+```bash
+python scraper/main.py run --region brasil
+python scraper/main.py run --region brasil --source chavesnamao
+```
+
+Fuentes: `zapimoveis`, `quintoandar`, `chavesnamao`, `vivareal`, `imovelweb`.
+
+### Scrapear todas las regiones
 
 ```bash
 python scraper/main.py run --region venezuela
 python scraper/main.py run --region argentina
+python scraper/main.py run --region brasil
 ```
 
 ### Modo debug
@@ -301,6 +329,7 @@ Abre en el navegador: **http://localhost:8501**
 |-------------------|-----------|
 | **Venezuela** | Datos del tier VE |
 | **Argentina** | Datos del tier AR |
+| **Brasil** | Datos del tier BR (Rio + litoral + Florianópolis) |
 
 Cada tier incluye sub-pestañas:
 
@@ -331,6 +360,7 @@ python scraper/main.py scheduler
 |-----|------------|
 | Scraping Venezuela | Cada 6 horas |
 | Scraping Argentina | Cada 3 horas |
+| Scraping Brasil | Cada 4 horas |
 | Detección de oportunidades | Periódica (configurable por región) |
 
 Detener con `Ctrl + C`.
@@ -374,7 +404,9 @@ python run_dashboard.py
 |--------|---------|
 | Scrapear Venezuela | `python scraper/main.py run --region venezuela` |
 | Scrapear Argentina | `python scraper/main.py run --region argentina` |
+| Scrapear Brasil | `python scraper/main.py run --region brasil` |
 | Un portal | `python scraper/main.py run --region argentina --source zonaprop` |
+| Instalación completa | Ver [INSTALL.md](INSTALL.md) |
 | Estadísticas | `python scraper/main.py stats --region venezuela` |
 | Oportunidades | `python scraper/main.py opportunities` |
 | Scheduler | `python scraper/main.py scheduler` |
@@ -390,6 +422,7 @@ Web-scraper-Data/
 ├── run_dashboard.py          # Launcher del dashboard Streamlit
 ├── requirements.txt
 ├── README.md
+├── INSTALL.md                # Guía paso a paso (instalar y ejecutar)
 └── scraper/
     ├── main.py               # CLI principal
     ├── config.py             # Configuración global
@@ -459,7 +492,7 @@ SQLite en `scraper/data/inmuebles.db`:
 
 | Tabla | Contenido |
 |-------|-----------|
-| `properties` | Inmuebles con columna `region` (`venezuela` / `argentina`) |
+| `properties` | Inmuebles con columna `region` (`venezuela` / `argentina` / `brasil`) |
 | `price_history` | Historial de cambios de precio |
 | `alerts_sent` | Registro de alertas enviadas |
 | `scraping_logs` | Log de cada ejecución del scraper |

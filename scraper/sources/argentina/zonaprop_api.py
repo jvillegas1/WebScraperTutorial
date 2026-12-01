@@ -18,11 +18,15 @@ LOCATION_SUGGEST_URLS = (
 )
 
 
-def _default_api_headers() -> Dict[str, str]:
+def _default_api_headers(
+    *,
+    referer: str = "https://www.zonaprop.com.ar/",
+    origin: str = "https://www.zonaprop.com.ar",
+) -> Dict[str, str]:
     return {
         "Accept": "application/json, text/plain, */*",
-        "Referer": "https://www.zonaprop.com.ar/",
-        "Origin": "https://www.zonaprop.com.ar",
+        "Referer": referer,
+        "Origin": origin,
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -97,6 +101,8 @@ def resolve_location_id(
     query: str,
     headers: Optional[Dict[str, str]] = None,
     timeout: int = 20,
+    *,
+    suggest_urls: Optional[tuple] = None,
 ) -> Optional[str]:
     if not query:
         return None
@@ -104,7 +110,7 @@ def resolve_location_id(
     if headers:
         req_headers.update(headers)
 
-    for base_url in LOCATION_SUGGEST_URLS:
+    for base_url in suggest_urls or LOCATION_SUGGEST_URLS:
         for params in ({"query": query}, {"term": query}, {"keyword": query}):
             try:
                 resp = session.get(base_url, params=params, headers=req_headers, timeout=timeout)
@@ -149,6 +155,8 @@ def fetch_postings_page(
     sort_by: Optional[str] = None,
     headers: Optional[Dict[str, str]] = None,
     timeout: int = 30,
+    api_base: str = API_BASE,
+    portal_origin: str = "https://www.zonaprop.com.ar",
 ) -> List[dict]:
     if not search_parameters:
         return []
@@ -162,12 +170,15 @@ def fetch_postings_page(
     if sort_by:
         params["sortByName"] = sort_by
 
-    req_headers = _default_api_headers()
+    req_headers = _default_api_headers(
+        referer=portal_origin.rstrip("/") + "/",
+        origin=portal_origin.rstrip("/"),
+    )
     if headers:
         req_headers.update(headers)
 
     try:
-        resp = session.get(API_BASE, params=params, headers=req_headers, timeout=timeout)
+        resp = session.get(api_base, params=params, headers=req_headers, timeout=timeout)
         if resp.status_code == 401:
             logger.warning("zonaprop_api_unauthorized", offset=offset)
             return []

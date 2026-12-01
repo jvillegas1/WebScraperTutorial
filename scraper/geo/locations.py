@@ -219,13 +219,17 @@ def get_all_locations(region: str) -> List[dict]:
         locs.extend(CABA_BARRIOS)
         locs.extend(GBA_PARTIDOS)
         return locs
+    if region == "brasil":
+        from .brazil_locations import BRASIL_PRIORITY_CITIES
+        return list(BRASIL_PRIORITY_CITIES)
     return []
 
 
 def get_location_by_id(location_id: str) -> Optional[dict]:
-    for loc in get_all_locations("venezuela") + get_all_locations("argentina"):
-        if loc["id"] == location_id:
-            return loc
+    for region in ("venezuela", "argentina", "brasil"):
+        for loc in get_all_locations(region):
+            if loc["id"] == location_id:
+                return loc
     return None
 
 
@@ -242,6 +246,9 @@ def list_divisions(region: str) -> List[str]:
     """Estados (VE) o provincias (AR) para filtros de primer nivel."""
     if region == "venezuela":
         return sorted({loc["estado_provincia"] for loc in VENEZUELA_ESTADOS})
+    if region == "brasil":
+        from .brazil_locations import list_brasil_divisions
+        return list_brasil_divisions()
     divisions = sorted({loc["estado_provincia"] for loc in ARGENTINA_PROVINCIAS})
     return divisions
 
@@ -250,6 +257,9 @@ def list_sub_localities(region: str, division: str) -> List[str]:
     """Barrios (CABA) o partidos (GBA) bajo una división."""
     if not division or division == "Todos":
         return []
+    if region == "brasil":
+        from .brazil_locations import list_brasil_cities
+        return list_brasil_cities(division)
     if region == "argentina":
         if division == "Ciudad Autónoma de Buenos Aires":
             return sorted({loc["sub_localidad"] for loc in CABA_BARRIOS})

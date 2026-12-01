@@ -26,6 +26,8 @@ def build_search_url(
 
     if region == "venezuela":
         return _build_venezuela_url(portal, base_url, op, slug, page)
+    if region == "brasil":
+        return _build_brasil_url(portal, base_url, op, slug, page)
     return _build_argentina_url(portal, base_url, op, slug, page, location)
 
 
@@ -66,6 +68,45 @@ def _build_venezuela_url(portal: str, base_url: str, op: str, slug: str, page: i
         url = f"{base_url}/inmuebles/casa-o-townhouse/{op}?ubi={ubi}"
     else:
         url = f"{base_url}/inmuebles/{op}/{slug}" if slug else base_url
+    return _paginate(url, page, portal)
+
+
+def _br_sale_rent(op: str) -> tuple[str, str]:
+    """venta/alquiler interno → venda/aluguel (portales BR)."""
+    if op == "alquiler":
+        return "aluguel", "alugar"
+    return "venda", "comprar"
+
+
+def _build_brasil_url(
+    portal: str, base_url: str, op: str, slug: str, page: int
+) -> str:
+    venda, comprar = _br_sale_rent(op)
+    base_url = base_url.rstrip("/")
+
+    if portal == "zapimoveis":
+        path = f"/{venda}/imoveis/{slug}/" if slug else f"/{venda}/imoveis/"
+        url = f"{base_url}{path}"
+    elif portal == "vivareal":
+        path = f"/{venda}/{slug}/" if slug else f"/{venda}/"
+        url = f"{base_url}{path}"
+    elif portal == "imovelweb":
+        city = slug or "brasil"
+        tipo = "aluguel" if op == "alquiler" else "venda"
+        url = f"{base_url}/apartamentos-{tipo}-{city}.html"
+    elif portal == "chavesnamao":
+        prefix = "imoveis-para-alugar" if op == "alquiler" else "imoveis-a-venda"
+        url = f"{base_url}/{prefix}/{slug}/" if slug else f"{base_url}/{prefix}/"
+    elif portal == "quintoandar":
+        qa_op = comprar if op != "alquiler" else "alugar"
+        url = (
+            f"{base_url}/{qa_op}/imovel/{slug}/"
+            if slug
+            else f"{base_url}/{qa_op}/imovel/"
+        )
+    else:
+        url = f"{base_url}/{venda}/{slug}" if slug else base_url
+
     return _paginate(url, page, portal)
 
 

@@ -29,6 +29,7 @@ class Currency(str, Enum):
     USD = "USD"
     VES = "VES"
     ARS = "ARS"
+    BRL = "BRL"
     EUR = "EUR"
 
 
@@ -94,7 +95,10 @@ class PropertyParser:
     # Mapeo de palabras clave a tipos de inmueble
     TYPE_KEYWORDS = {
         PropertyType.CASA: ['casa', 'house', 'vivienda', 'chalet', 'quinta'],
-        PropertyType.APARTAMENTO: ['apartamento', 'apto', 'apartment', 'flat', 'piso'],
+        PropertyType.APARTAMENTO: [
+            'apartamento', 'apto', 'apartment', 'flat', 'piso',
+            'cobertura', 'flat', 'studio',
+        ],
         PropertyType.TERRENO: ['terreno', 'lote', 'parcela', 'land', 'solar'],
         PropertyType.LOCAL: ['local', 'comercial', 'tienda', 'shop', 'store'],
         PropertyType.OFICINA: ['oficina', 'office', 'consultorio'],
@@ -118,16 +122,36 @@ class PropertyParser:
         if not price_str:
             return None, Currency.USD.value
         
-        price_str = price_str.strip().upper()
+        raw = price_str.strip()
+        price_str = raw.upper()
         
         # Determinar moneda
         currency = Currency.USD.value
-        if 'BS' in price_str or 'VES' in price_str or 'BOLIVAR' in price_str:
+        if 'R$' in raw or 'BRL' in price_str or 'REAL' in price_str or 'REAIS' in price_str:
+            currency = Currency.BRL.value
+        elif 'BS' in price_str or 'VES' in price_str or 'BOLIVAR' in price_str:
             currency = Currency.VES.value
         elif 'ARS' in price_str or 'PESO' in price_str:
             currency = Currency.ARS.value
         elif 'EUR' in price_str or '€' in price_str:
             currency = Currency.EUR.value
+        
+        if currency == Currency.BRL.value:
+            num = re.sub(r'[^\d,\.]', '', raw)
+            if ',' in num and '.' in num:
+                num = num.replace('.', '').replace(',', '.')
+            elif ',' in num and num.count(',') == 1:
+                left, right = num.split(',', 1)
+                if len(right) <= 2:
+                    num = left.replace('.', '') + '.' + right
+                else:
+                    num = num.replace(',', '')
+            else:
+                num = num.replace('.', '').replace(',', '')
+            try:
+                return float(num), currency
+            except ValueError:
+                pass
         
         # Extraer número
         for pattern in cls.PRICE_PATTERNS:
